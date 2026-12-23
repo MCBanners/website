@@ -19,8 +19,11 @@ include MCBanners data requests, and call out image requests separately.
 
 Nuxt's prerender payload already contained constants before this change, so
 they caused no browser request. After this change, constants are fetched only
-when entering the builder. That request is required to populate customization
-options; it is not an extra fetch on the home page.
+when entering the builder. After source validation succeeds, the entry flow
+starts constants and defaults loading together before navigating. The builder's
+existing in-flight request sharing avoids a duplicate constants fetch on mount.
+That request is required to populate customization options; it is not an extra
+fetch on the home page.
 
 ## Payload and builder timing
 

@@ -53,3 +53,34 @@ needs an `AbortSignal` so obsolete work can be cancelled. The browser cache can
 serve repeat GETs underneath this flow, but replacing the small bounded cache
 with a direct image URL would remove request cancellation and make explicit
 in-flight deduplication unavailable.
+
+## Local interactive preview evaluation (2026-12-23)
+
+A local renderer is not implemented. This website checkout does not contain a
+banner scene representation, rendering engine, template image assets, or font
+assets. `useDefaultStore()` and `useStyleStore()` serialize the selected source
+and styles into an API URL; `/banner/preview` remains the only image renderer.
+The constants endpoint supplies names for templates and fonts, not the assets
+or layout rules needed to render them. Reimplementing the output in browser
+canvas or HTML would duplicate unknown server behavior, and no local scene or
+reference fixtures exist to establish pixel or typography parity. Thus there
+is no safe subset of supported edits to render locally based on this checkout.
+
+The existing API path remains authoritative for live preview, save, and final
+output. Its 20-entry cache and 250 ms debounce are retained. Deterministic
+burst behavior follows directly from the debounce contract: a burst with all
+edits less than 250 ms apart starts one API request after the final edit; edits
+spaced at least 250 ms apart each start a request. The previous documented
+500 ms debounce had the same request counts for those two burst shapes, with
+the first shape waiting 500 ms rather than 250 ms after its final edit. The
+cache still avoids a request when an edit returns to one of the 20 retained
+URLs.
+
+No before/after input-to-visible-frame p50/p95 is reported for a local
+renderer: there is no local renderer to time, and this checkout does not
+contain the collaborative Chromium session used for the earlier lifecycle
+measurements. The prior 245 ms input-to-fetch-start sample is not an
+input-to-visible-frame measurement. Browser timing for an actual local
+implementation and a parity comparison against the API are prerequisites for
+revisiting this decision. Existing burst and API preview tests remain the
+coverage for request coalescing and authoritative fallback.

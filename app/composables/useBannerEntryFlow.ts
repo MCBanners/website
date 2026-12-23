@@ -1,4 +1,5 @@
 import { storeToRefs } from 'pinia'
+import { useConstantStore } from '~/stores/constants'
 import { useDefaultStore } from '~/stores/defaults'
 import type { BannerKind, PlatformOption } from '~/utils/builder-entry'
 
@@ -9,6 +10,7 @@ export type BannerValidationResult = {
 
 export function useBannerEntryFlow() {
   const defaults = useDefaultStore()
+  const constants = useConstantStore()
   const { id, platform, type, host, port } = storeToRefs(defaults)
 
   async function validateResource(
@@ -30,7 +32,10 @@ export function useBannerEntryFlow() {
       }
     }
 
-    await defaults.initializeBuilder('resource')
+    await Promise.all([
+      defaults.initializeBuilder('resource'),
+      constants.getConstants(),
+    ])
     type.value = 'resource'
     id.value = bannerId
     platform.value = platformName
@@ -56,7 +61,10 @@ export function useBannerEntryFlow() {
       }
     }
 
-    await defaults.initializeBuilder('author')
+    await Promise.all([
+      defaults.initializeBuilder('author'),
+      constants.getConstants(),
+    ])
     type.value = 'author'
     id.value = bannerId
     platform.value = platformName
@@ -83,7 +91,10 @@ export function useBannerEntryFlow() {
       }
     }
 
-    await defaults.initializeBuilder('server')
+    await Promise.all([
+      defaults.initializeBuilder('server'),
+      constants.getConstants(),
+    ])
     type.value = 'server'
     host.value = serverHost
     port.value = serverPort
