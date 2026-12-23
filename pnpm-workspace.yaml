@@ -9,4 +9,8 @@ allowBuilds:
   vue-demi: true
 
 overrides:
-  devalue: 5.8.1
+  devalue: 5.9.4
+  '@mapbox/node-pre-gyp>tar': 8.1.10
+  'js-beautify>glob': 14.0.9
+  'readdir-glob>minimatch': 11.0.19
+  'editorconfig>minimatch': 11.0.19
