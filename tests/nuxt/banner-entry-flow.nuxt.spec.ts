@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useBannerEntryFlow } from '~/composables/useBannerEntryFlow'
 import { useDefaultStore } from '~/stores/defaults'
-import { fixtureDefaults } from '../fixtures/banner-fixtures'
+import { fixtureConstants, fixtureDefaults } from '../fixtures/banner-fixtures'
 
 function jsonResponse(body: unknown) {
   return {
@@ -32,6 +32,9 @@ describe('useBannerEntryFlow', () => {
       if (pathname === '/banner/svc/defaults/all') {
         return jsonResponse(fixtureDefaults)
       }
+      if (pathname === '/banner/svc/constants') {
+        return jsonResponse(fixtureConstants)
+      }
 
       if (pathname === '/banner/resource/spigot/12345/isValid') {
         return jsonResponse({ valid: true })
@@ -51,7 +54,66 @@ describe('useBannerEntryFlow', () => {
     expect(defaults.id).toBe('12345')
     expect(defaults.hasSelectedSource).toBe(true)
     expect(defaults.resource?.resource_name.display).toBe('Example Resource')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not wait for constants prefetch before selecting the source', async () => {
+    const pending: Array<{
+      path: string
+      resolve: (response: Response) => void
+    }> = []
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const path = pathnameFromFetchInput(input)
+      if (path.endsWith('/isValid')) return jsonResponse({ valid: true })
+      return await new Promise<Response>((resolve) =>
+        pending.push({ path, resolve }),
+      )
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const flow = useBannerEntryFlow()
+    const resultPromise = flow.validateResource('spigot', '12345')
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+
+    const defaultsRequest = pending.find(
+      (request) => request.path === '/banner/svc/defaults/all',
+    )
+    expect(defaultsRequest).toBeDefined()
+    defaultsRequest?.resolve(jsonResponse(fixtureDefaults))
+    await expect(resultPromise).resolves.toEqual({ ok: true })
+    expect(useDefaultStore().hasSelectedSource).toBe(true)
+
+    const constantsRequest = pending.find(
+      (request) => request.path === '/banner/svc/constants',
+    )
+    expect(constantsRequest).toBeDefined()
+    expect(pending).toHaveLength(2)
+    constantsRequest?.resolve(jsonResponse(fixtureConstants))
+  })
+
+  it('keeps a valid source selected when constants prefetch fails', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const path = pathnameFromFetchInput(input)
+      if (path.endsWith('/isValid')) return jsonResponse({ valid: true })
+      if (path === '/banner/svc/defaults/all')
+        return jsonResponse(fixtureDefaults)
+      if (path === '/banner/svc/constants') {
+        return { ok: false, status: 503, json: async () => ({}) } as Response
+      }
+      throw new Error(`Unexpected fetch: ${path}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await useBannerEntryFlow().validateResource(
+      'spigot',
+      '12345',
+    )
+    await Promise.resolve()
+
+    expect(result).toEqual({ ok: true })
+    expect(useDefaultStore().hasActiveBuilderSource).toBe(true)
   })
 
   it('reuses cached defaults across repeated source selection and reset', async () => {
@@ -60,6 +122,9 @@ describe('useBannerEntryFlow', () => {
 
       if (pathname === '/banner/svc/defaults/all') {
         return jsonResponse(fixtureDefaults)
+      }
+      if (pathname === '/banner/svc/constants') {
+        return jsonResponse(fixtureConstants)
       }
 
       if (pathname === '/banner/resource/spigot/12345/isValid') {
@@ -84,14 +149,12 @@ describe('useBannerEntryFlow', () => {
           pathnameFromFetchInput(input) === '/banner/svc/defaults/all',
       ),
     ).toHaveLength(1)
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
   it('returns a resource validation error without selecting a source', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => jsonResponse({ valid: false })),
-    )
+    const fetchMock = vi.fn(async () => jsonResponse({ valid: false }))
+    vi.stubGlobal('fetch', fetchMock)
 
     const flow = useBannerEntryFlow()
     const result = await flow.validateResource('spigot', 'invalid-resource')
@@ -104,6 +167,7 @@ describe('useBannerEntryFlow', () => {
     })
     expect(defaults.hasSelectedSource).toBe(false)
     expect(defaults.id).toBe('0')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('validates an author and stores the author source details', async () => {
@@ -114,6 +178,9 @@ describe('useBannerEntryFlow', () => {
 
         if (pathname === '/banner/svc/defaults/all') {
           return jsonResponse(fixtureDefaults)
+        }
+        if (pathname === '/banner/svc/constants') {
+          return jsonResponse(fixtureConstants)
         }
 
         if (pathname === '/banner/author/spigot/HelpChat/isValid') {
@@ -143,6 +210,9 @@ describe('useBannerEntryFlow', () => {
 
         if (pathname === '/banner/svc/defaults/all') {
           return jsonResponse(fixtureDefaults)
+        }
+        if (pathname === '/banner/svc/constants') {
+          return jsonResponse(fixtureConstants)
         }
 
         if (pathname === '/banner/server/play.example.test/25565/isValid') {
