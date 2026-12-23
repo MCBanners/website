@@ -53,10 +53,3 @@ needs an `AbortSignal` so obsolete work can be cancelled. The browser cache can
 serve repeat GETs underneath this flow, but replacing the small bounded cache
 with a direct image URL would remove request cancellation and make explicit
 in-flight deduplication unavailable.
-
-## Local interactive preview
-
-The website does not own the renderer or its assets. Banner layout, fonts, and
-templates live in the API renderer, so a local browser approximation could not
-be checked for output parity. Preview, save, and final output continue to use
-the API renderer.
