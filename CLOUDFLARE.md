@@ -7,7 +7,8 @@ This project is configured for static Cloudflare Pages deployment with Nuxt 4.
 ```text
 Build command: pnpm run generate
 Build output directory: .output/public
-Node.js version: 22.22.3 (selected by the repository `.nvmrc`; also configure `NODE_VERSION=22.22.3` in Pages if the build image does not honor it)
+Node.js version: 22.24.0 (selected by the repository `.nvmrc`; also configure `NODE_VERSION=22.24.0` in Pages if the build image does not honor it)
+pnpm version: 12.30.1 (selected by `packageManager`; configure `PNPM_VERSION=12.30.1` in Pages if needed)
 ```
 
 ## Environment variables

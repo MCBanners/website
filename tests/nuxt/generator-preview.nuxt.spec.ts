@@ -41,7 +41,7 @@ async function preparePreview() {
   defaults.markSelectedSource()
   const style = useStyleStore()
   const wrapper = await mountSuspended(GeneratorPreview, {
-    global: { plugins: [pinia] },
+    global: { plugins: [pinia], stubs: { UIcon: true } },
   })
   return { defaults, style, wrapper }
 }

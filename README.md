@@ -15,14 +15,14 @@ Legacy setup routes (`/resources`, `/authors`, and `/servers`) are not active pr
 
 - Nuxt 4
 - Nuxt UI 4 + Tailwind CSS 4
-- Pinia 3
+- Pinia 4
 - Nuxt Image 2
 - Static Cloudflare Pages deployment via `nuxt generate`
 
 ## Requirements
 
-- Node.js `^22.22.3`, `^24.15.0`, or `>=26.0.0` (Nuxt 4.6.1 requirement; `.nvmrc` pins `22.22.3`)
-- pnpm 11.1.1 via Corepack
+- Node.js `^22.22.3`, `^24.15.0`, or `>=26.0.0` (Nuxt 4.7.1 requirement; `.nvmrc` pins `22.24.0`)
+- pnpm 12.30.1 via Corepack
 
 ```bash
 corepack enable
@@ -90,7 +90,7 @@ Cloudflare Pages settings:
 ```text
 Build command: pnpm build
 Build output directory: .output/public
-Node version: 22.22.3
+Node version: 22.24.0
 ```
 
 ## Deployment Notes
