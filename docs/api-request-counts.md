@@ -20,12 +20,15 @@ include MCBanners data requests, and call out image requests separately.
 Nuxt's prerender payload already contained constants before this change, so
 they caused no browser request. After this change, constants are fetched only
 when entering the builder. After source validation succeeds, the entry flow
-starts constants and defaults loading together before navigating. The builder's
-existing in-flight request sharing avoids a duplicate constants fetch on mount.
-That request is required to populate customization options; it is not an extra
-fetch on the home page.
+waits for defaults, then starts a best-effort constants prefetch before
+navigating. The builder reuses an in-flight prefetch, retries failed requests,
+and keeps source navigation available when constants are slow or unavailable.
 
 ## Payload and builder timing
+
+These payload and timing figures are from the earlier branch run. The latest
+entry-flow update could not be timed in the browser because the installed
+Tiptap packages fail client dependency optimization before hydration.
 
 | Measurement                               |   Before |    After |            Change |
 | ----------------------------------------- | -------: | -------: | ----------------: |

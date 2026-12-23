@@ -32,14 +32,12 @@ export function useBannerEntryFlow() {
       }
     }
 
-    await Promise.all([
-      defaults.initializeBuilder('resource'),
-      constants.getConstants(),
-    ])
+    await defaults.initializeBuilder('resource')
     type.value = 'resource'
     id.value = bannerId
     platform.value = platformName
     defaults.markSelectedSource()
+    void constants.getConstants().catch(() => undefined)
     return { ok: true }
   }
 
@@ -61,14 +59,12 @@ export function useBannerEntryFlow() {
       }
     }
 
-    await Promise.all([
-      defaults.initializeBuilder('author'),
-      constants.getConstants(),
-    ])
+    await defaults.initializeBuilder('author')
     type.value = 'author'
     id.value = bannerId
     platform.value = platformName
     defaults.markSelectedSource()
+    void constants.getConstants().catch(() => undefined)
     return { ok: true }
   }
 
@@ -91,14 +87,12 @@ export function useBannerEntryFlow() {
       }
     }
 
-    await Promise.all([
-      defaults.initializeBuilder('server'),
-      constants.getConstants(),
-    ])
+    await defaults.initializeBuilder('server')
     type.value = 'server'
     host.value = serverHost
     port.value = serverPort
     defaults.markSelectedSource()
+    void constants.getConstants().catch(() => undefined)
     return { ok: true }
   }
 

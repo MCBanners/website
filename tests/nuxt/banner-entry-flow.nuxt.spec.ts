@@ -57,14 +57,17 @@ describe('useBannerEntryFlow', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
-  it('loads defaults and constants concurrently after validation succeeds', async () => {
-    const pending: Array<(response: Response) => void> = []
-    const paths: string[] = []
+  it('does not wait for constants prefetch before selecting the source', async () => {
+    const pending: Array<{
+      path: string
+      resolve: (response: Response) => void
+    }> = []
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const path = pathnameFromFetchInput(input)
-      paths.push(path)
       if (path.endsWith('/isValid')) return jsonResponse({ valid: true })
-      return await new Promise<Response>((resolve) => pending.push(resolve))
+      return await new Promise<Response>((resolve) =>
+        pending.push({ path, resolve }),
+      )
     })
     vi.stubGlobal('fetch', fetchMock)
 
@@ -74,14 +77,43 @@ describe('useBannerEntryFlow', () => {
     await Promise.resolve()
     await Promise.resolve()
 
-    expect(paths).toContain('/banner/svc/defaults/all')
-    expect(paths).toContain('/banner/svc/constants')
-    expect(pending).toHaveLength(2)
-
-    pending.forEach((resolve, index) =>
-      resolve(jsonResponse(index === 0 ? fixtureDefaults : fixtureConstants)),
+    const defaultsRequest = pending.find(
+      (request) => request.path === '/banner/svc/defaults/all',
     )
+    expect(defaultsRequest).toBeDefined()
+    defaultsRequest?.resolve(jsonResponse(fixtureDefaults))
     await expect(resultPromise).resolves.toEqual({ ok: true })
+    expect(useDefaultStore().hasSelectedSource).toBe(true)
+
+    const constantsRequest = pending.find(
+      (request) => request.path === '/banner/svc/constants',
+    )
+    expect(constantsRequest).toBeDefined()
+    expect(pending).toHaveLength(2)
+    constantsRequest?.resolve(jsonResponse(fixtureConstants))
+  })
+
+  it('keeps a valid source selected when constants prefetch fails', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const path = pathnameFromFetchInput(input)
+      if (path.endsWith('/isValid')) return jsonResponse({ valid: true })
+      if (path === '/banner/svc/defaults/all')
+        return jsonResponse(fixtureDefaults)
+      if (path === '/banner/svc/constants') {
+        return { ok: false, status: 503, json: async () => ({}) } as Response
+      }
+      throw new Error(`Unexpected fetch: ${path}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await useBannerEntryFlow().validateResource(
+      'spigot',
+      '12345',
+    )
+    await Promise.resolve()
+
+    expect(result).toEqual({ ok: true })
+    expect(useDefaultStore().hasActiveBuilderSource).toBe(true)
   })
 
   it('reuses cached defaults across repeated source selection and reset', async () => {

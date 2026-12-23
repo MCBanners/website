@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import ConfigureStep from '~/components/generator/steps/ConfigureStep.vue'
-import { useConstantStore } from '~/stores/constants'
+import { useBuilderConstants } from '~/composables/useBuilderConstants'
 import { useDefaultStore } from '~/stores/defaults'
 import { useStyleStore } from '~/stores/style'
 import {
@@ -15,12 +15,16 @@ const { type, platform, hasActiveBuilderSource } = storeToRefs(defaults)
 const { hasErrors } = storeToRefs(styleStore)
 const apiBase = useMcbannersApiBase()
 const { getPlatformBannerType } = useBannerEntryFlow()
+const {
+  failed: constantsFailed,
+  loading: constantsLoading,
+  load: loadConstants,
+} = useBuilderConstants()
 
 if (!hasActiveBuilderSource.value) {
   await navigateTo('/')
 } else {
-  const constants = useConstantStore()
-  await callOnce('mcbanners:constants', () => constants.getConstants())
+  void loadConstants()
 }
 
 const mnemonic = ref('')
@@ -88,6 +92,24 @@ async function saveCurrent() {
         @save="saveCurrent"
         @change-resource="resetToHome"
       />
+      <div
+        v-if="constantsFailed"
+        class="mt-4 flex items-center gap-3 text-sm text-amber-200"
+        role="alert"
+        data-testid="builder-constants-error"
+      >
+        <span>Some customization options could not be loaded.</span>
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="outline"
+          :loading="constantsLoading"
+          data-testid="builder-constants-retry"
+          @click="loadConstants"
+        >
+          Retry
+        </UButton>
+      </div>
     </section>
   </main>
 </template>
